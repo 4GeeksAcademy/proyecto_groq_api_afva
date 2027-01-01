@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import { BarChart3, MessageSquare, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import type { Status } from '@/components/ui/StatusIndicator'
-import { DEMO_MODE } from '@/data/mockData'
-import { useDemoChat } from '@/hooks/useDemoChat'
+import { useGroqChat } from '@/hooks/useGroqChat'
 import { ChatPanel } from '@/components/chat/ChatPanel'
 import { MetricsDashboard } from '@/components/dashboard/MetricsDashboard'
 import { ModelSelector } from '@/components/models/ModelSelector'
@@ -14,7 +13,7 @@ import { cn } from '@/lib/utils'
 type MobileView = 'chat' | 'metrics'
 
 export function ChatApp() {
-  const chat = useDemoChat()
+  const chat = useGroqChat()
   const [mobileView, setMobileView] = useState<MobileView>('chat')
   const [dashboardOpen, setDashboardOpen] = useState(true)
 
@@ -23,7 +22,11 @@ export function ChatApp() {
       ? { status: 'offline', label: 'API desconectada' }
       : chat.error?.type === 'authentication'
         ? { status: 'warning', label: 'Error de autenticación' }
-        : { status: 'online', label: 'API conectada (simulada)' }
+        : chat.isLoading
+          ? { status: 'pending', label: 'Procesando…' }
+          : chat.lastRequest.status === 'success'
+            ? { status: 'online', label: 'API conectada' }
+            : { status: 'pending', label: 'Sin verificar' }
 
   const ToggleIcon = dashboardOpen ? PanelRightClose : PanelRightOpen
 
@@ -31,7 +34,6 @@ export function ChatApp() {
     <div className="flex h-dvh flex-col overflow-hidden">
       <Header
         connection={connection}
-        demoMode={DEMO_MODE}
         modelSelector={
           <ModelSelector
             models={chat.models}
@@ -95,7 +97,6 @@ export function ChatApp() {
             onSend={chat.sendMessage}
             onClear={chat.clearConversation}
             onDismissError={chat.dismissError}
-            onSimulateError={chat.simulateError}
           />
         </section>
 
@@ -111,6 +112,7 @@ export function ChatApp() {
           <MetricsDashboard
             model={chat.model}
             rateLimits={chat.rateLimits}
+            rateLimitsUpdatedAt={chat.rateLimitsUpdatedAt}
             context={chat.context}
             sessionUsage={chat.sessionUsage}
             lastRequest={chat.lastRequest}

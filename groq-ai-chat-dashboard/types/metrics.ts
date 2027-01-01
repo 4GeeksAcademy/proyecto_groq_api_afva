@@ -1,4 +1,4 @@
-export type RateLimitKey = 'tpm' | 'tpd' | 'rpm' | 'rpd'
+export type RateLimitKey = 'tpm' | 'tpd' | 'rpm' | 'rpd' | 'requests-window' | 'tokens-window'
 
 export interface RateLimit {
   key: RateLimitKey
@@ -9,6 +9,16 @@ export interface RateLimit {
   limit: number | null
   used: number | null
   resetSeconds: number | null
+  /** Indicates whether this limit comes from account reference docs or API headers */
+  source: 'reference' | 'api'
+  /** Origin of the limit value when an API remaining count is overlaid on a reference limit. */
+  limitSource?: 'reference' | 'api'
+  /** Provider-reported window is not assumed to mean per-minute or per-day. */
+  windowType?: 'provider-window'
+  /** Remaining value reported for the current provider window, if present. */
+  remaining?: number | null
+  /** ISO timestamp of the most recent provider observation. */
+  observedAt?: string
 }
 
 /** Cumulative usage for the whole session, independent of model limits. */
@@ -37,10 +47,10 @@ export interface ResponseTimePoint {
 
 /** Estimated size of the conversation sent to the model on each request. */
 export interface ContextUsage {
-  usedTokens: number
-  maxTokens: number
-  remainingTokens: number
-  percentage: number
+  usedTokens: number | null
+  maxTokens: number | null
+  remainingTokens: number | null
+  percentage: number | null
 }
 
 export type UsageLevel = 'normal' | 'elevated' | 'critical'

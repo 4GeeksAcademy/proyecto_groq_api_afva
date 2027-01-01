@@ -8,6 +8,7 @@ import { SessionMetrics } from './SessionMetrics'
 interface MetricsDashboardProps {
   model: ModelInfo
   rateLimits: RateLimit[]
+  rateLimitsUpdatedAt: string | null
   context: ContextUsage
   sessionUsage: SessionUsage
   lastRequest: RequestMetrics
@@ -17,6 +18,7 @@ interface MetricsDashboardProps {
 export function MetricsDashboard({
   model,
   rateLimits,
+  rateLimitsUpdatedAt,
   context,
   sessionUsage,
   lastRequest,
@@ -26,7 +28,7 @@ export function MetricsDashboard({
     <div className="flex flex-col gap-4 p-4">
       <SessionMetrics usage={sessionUsage} />
       <ModelMetrics model={model} context={context} />
-      <RateLimitMetrics limits={rateLimits} />
+      <RateLimitMetrics limits={rateLimits} updatedAt={rateLimitsUpdatedAt} />
       <PerformanceMetrics lastRequest={lastRequest} responseTimes={responseTimes} />
     </div>
   )

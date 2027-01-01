@@ -11,12 +11,12 @@ interface ModelMetricsProps {
 }
 
 export function ModelMetrics({ model, context }: ModelMetricsProps) {
-  const level = getUsageLevel(context.percentage)
+  const level = context.percentage === null ? null : getUsageLevel(context.percentage)
 
   const rows: { label: string; value: string }[] = [
     { label: 'Proveedor', value: model.provider },
-    { label: 'Ventana de contexto', value: `${formatNumber(model.contextWindow)} tokens` },
-    { label: 'Máx. tokens de salida', value: `${formatNumber(model.maxOutputTokens)} tokens` },
+    { label: 'Ventana de contexto', value: model.contextWindow === null ? 'N/D' : `${formatNumber(model.contextWindow)} tokens` },
+    { label: 'Máx. tokens de salida', value: model.maxOutputTokens === null ? 'N/D' : `${formatNumber(model.maxOutputTokens)} tokens` },
   ]
 
   return (
@@ -48,7 +48,11 @@ export function ModelMetrics({ model, context }: ModelMetricsProps) {
             {formatPercent(context.percentage)}
           </span>
         </div>
-        <ProgressBar value={context.percentage} label="Ocupación estimada de la ventana de contexto" />
+        {context.percentage === null ? (
+          <p className="text-xs text-muted-foreground">Capacidad de contexto no verificada (N/D).</p>
+        ) : (
+          <ProgressBar value={context.percentage} label="Ocupación estimada de la ventana de contexto" />
+        )}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
           <span className="text-muted-foreground">
             Usado:{' '}
@@ -59,7 +63,7 @@ export function ModelMetrics({ model, context }: ModelMetricsProps) {
             <span className="font-mono tabular-nums text-foreground">{formatNumber(context.remainingTokens)}</span>
           </span>
           <span className="text-muted-foreground">
-            Nivel: <span className="text-foreground">{usageLevelLabel[level]}</span>
+            Nivel: <span className="text-foreground">{level ? usageLevelLabel[level] : 'N/D'}</span>
           </span>
         </div>
       </div>

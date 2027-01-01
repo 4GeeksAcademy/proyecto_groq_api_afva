@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, KeyRound, ServerOff, WifiOff, X } from 'lucide-react'
+import { AlertTriangle, Clock, KeyRound, Server, ServerOff, WifiOff, X } from 'lucide-react'
 import type { ChatError, ChatErrorType } from '@/types/chat'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +13,8 @@ const iconByType: Record<ChatErrorType, typeof AlertTriangle> = {
   authentication: KeyRound,
   rate_limit: Clock,
   model_unavailable: ServerOff,
+  invalid_request: AlertTriangle,
+  server_error: Server,
 }
 
 export function ErrorMessage({ error, onDismiss, className }: ErrorMessageProps) {

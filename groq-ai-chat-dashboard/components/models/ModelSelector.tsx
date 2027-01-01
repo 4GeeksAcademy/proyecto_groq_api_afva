@@ -138,10 +138,10 @@ export function ModelSelector({ models, selectedId, onSelect, disabled }: ModelS
                   <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
                     <span>{model.provider}</span>
                     <span>
-                      Contexto <span className="font-mono text-foreground">{formatCompact(model.contextWindow)}</span>
+                      Contexto <span className="font-mono text-foreground">{model.contextWindow === null ? 'N/D' : formatCompact(model.contextWindow)}</span>
                     </span>
                     <span>
-                      Salida <span className="font-mono text-foreground">{formatCompact(model.maxOutputTokens)}</span>
+                      Salida <span className="font-mono text-foreground">{model.maxOutputTokens === null ? 'N/D' : formatCompact(model.maxOutputTokens)}</span>
                     </span>
                   </span>
                 </div>

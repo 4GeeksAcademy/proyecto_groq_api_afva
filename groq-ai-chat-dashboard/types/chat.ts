@@ -8,10 +8,11 @@ export interface ChatMessage {
   timestamp: string
 }
 
-export type ChatErrorType = 'connection' | 'authentication' | 'rate_limit' | 'model_unavailable'
+export type ChatErrorType = 'connection' | 'authentication' | 'rate_limit' | 'model_unavailable' | 'invalid_request' | 'server_error'
 
 export interface ChatError {
   type: ChatErrorType
   title: string
   message: string
+  retryAfterSeconds?: number | null
 }

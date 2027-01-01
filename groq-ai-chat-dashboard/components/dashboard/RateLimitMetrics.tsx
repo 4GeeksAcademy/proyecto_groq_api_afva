@@ -3,13 +3,18 @@ import type { RateLimit } from '@/types/metrics'
 import { DashboardSection } from './DashboardSection'
 import { RateLimitCard } from './RateLimitCard'
 
-export function RateLimitMetrics({ limits }: { limits: RateLimit[] }) {
+export function RateLimitMetrics({ limits, updatedAt }: { limits: RateLimit[]; updatedAt: string | null }) {
+  const hasApiData = limits.some((l) => l.source === 'api')
   return (
     <DashboardSection
       id="rate-limit-metrics"
       label="Bloque C"
       title="Límites y disponibilidad de la API"
-      description="Valores simulados según el modelo seleccionado. No representan límites reales de Groq."
+      description={
+        hasApiData
+          ? 'Límites de cuenta por modelo. Restantes de peticiones (RPD) y tokens (TPM) se actualizan con la respuesta de Groq; RPM y TPD permanecen como referencias.'
+          : 'Límites de referencia de la cuenta por modelo según docs/groq-config.md. Los restantes se muestran cuando Groq los informa.'
+      }
       icon={Gauge}
     >
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
@@ -31,6 +36,9 @@ export function RateLimitMetrics({ limits }: { limits: RateLimit[] }) {
           {'Crítico ≥ 90%'}
         </li>
       </ul>
+      <p className="text-xs text-muted-foreground">
+        Cuotas de organización · Última actualización: {updatedAt ? new Date(updatedAt).toLocaleString('es-ES') : 'N/D'}
+      </p>
     </DashboardSection>
   )
 }

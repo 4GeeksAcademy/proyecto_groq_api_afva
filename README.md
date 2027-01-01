@@ -1,114 +1,107 @@
-# Habla con la Máquina | Groq AI Chat
+﻿# Habla con la Máquina | Groq AI Chat & Observability Dashboard
 
-## 1. Descripción del proyecto
+## Descripción
 
-Aplicación web de chat conversacional basada en inteligencia artificial, desarrollada con React y Next.js e integrada con la API de Groq.
+Aplicación web de chat con dashboard de observabilidad, desarrollada con Next.js App Router, React, TypeScript y Tailwind CSS, integrada con Groq Cloud.
 
-El objetivo del proyecto es construir una interfaz funcional que permita interactuar con un modelo de lenguaje real, monitorizar el consumo de tokens y gestionar la persistencia de las conversaciones.
+Permite conversar con modelos Groq, revisar el usage informado por la API, medir rendimiento, distinguir límites de cuenta documentados de las ventanas de rate limit reportadas por el proveedor y estimar la ocupación del contexto. Mensajes y métricas de sesión se persisten localmente mediante `localStorage`.
 
-Proyecto desarrollado como parte del programa de AI Engineering de 4Geeks Academy.
+Proyecto académico del programa AI Engineering de 4Geeks Academy.
 
-## 2. Objetivos
+## Funcionalidades
 
-- Integrar una API externa de inteligencia artificial mediante peticiones HTTP.
-- Gestionar el flujo de datos asíncrono mediante `fetch` y `async/await`.
-- Gestionar el estado de la aplicación mediante React.
-- Monitorizar el consumo acumulado de tokens y las métricas del modelo.
-- Implementar la persistencia local de las conversaciones.
-- Gestionar errores y credenciales de forma segura.
+### Chat
+- Envío de mensajes y del historial conversacional completo a través de `POST /api/chat`.
+- Estados de carga, prevención de envíos duplicados y cancelación de peticiones activas al borrar la conversación.
+- Manejo de errores con mensajes normalizados, sin exponer respuestas internas crudas del proveedor.
 
-## 3. Funcionalidades previstas
+### Métricas
+- Tokens de entrada, salida y total informados por Groq; los datos ausentes o inválidos se presentan como no disponibles.
+- Número de peticiones exitosas, tiempo de respuesta, tokens por segundo y gráfica de latencias.
+- Estimación local del contexto a partir del historial y una reserva de generación de 2048 tokens. Es aproximada; no es el usage real ni emplea el tokenizador oficial.
+- RPM y TPD se mantienen como límites de referencia; las cabeceras de peticiones se asignan a RPD y las de tokens a TPM según la semántica oficial confirmada.
+- Las cuotas reportadas por cabeceras pertenecen a la organización de Groq, no a la sesión local. Se muestra la fecha y hora de la última observación y `N/D` cuando no existe información verificable.
+- En HTTP 429 se procesa `retry-after`, se devuelve al cliente y se muestra el tiempo recomendado sin reintentos automáticos.
 
-### Chat conversacional
+### Modelos
+El catálogo configurado incluye cuatro modelos. La disponibilidad indicada se observó en una consulta real a `GET /models` durante la validación y puede cambiar. Las capacidades conocidas provienen de `docs/groq-config.md`.
 
-- Envío de mensajes a un modelo de lenguaje mediante la API de Groq.
-- Visualización diferenciada de los mensajes del usuario y de la IA.
-- Envío del historial completo para mantener el contexto conversacional.
-- Indicador de carga durante la generación de respuestas.
-- Gestión de errores de comunicación con la API.
+| Modelo | Contexto | Salida máxima | Estado observado |
+|---|---:|---:|---|
+| `qwen/qwen3.8-27b` | 131072 | 16384 | Apareció en `/models` |
+| `openai/gpt-oss-120b` | 131072 | 65536 | Apareció en `/models` |
+| `openai/gpt-oss-20b` | 131072 | 65536 | Apareció en `/models` |
+| `allam-2-7b` | N/D | N/D | Apareció en `/models`; capacidades no verificadas |
 
-### Monitorización y métricas
+Qwen es el modelo predeterminado. La capacidad de Allam permanece como N/D, sin inferir límites no documentados.
 
-- Tokens de entrada acumulados (`prompt_tokens`).
-- Tokens de salida acumulados (`completion_tokens`).
-- Tokens totales consumidos (`total_tokens`).
-- Nombre del modelo utilizado.
-- Tiempo de respuesta.
-- Número de peticiones realizadas.
+## Arquitectura y flujo de datos
 
-### Persistencia
+1. `useGroqChat` agrega el mensaje al historial y envía el historial completo y el modelo a `POST /api/chat`.
+2. `app/api/chat/route.ts` valida entradas y el modelo permitido, aplica configuración del servidor y hace proxy a Groq mediante `fetch`.
+3. Groq devuelve la respuesta, opcionalmente usage y cabeceras de rate limit.
+4. El Route Handler normaliza la respuesta; el hook actualiza mensajes, métricas, ventanas API y persistencia.
 
-- Almacenamiento del historial mediante `localStorage`.
-- Recuperación de la conversación al recargar la página.
-- Persistencia de las métricas acumuladas.
-- Eliminación manual de la conversación y reinicio de las métricas.
+La clave de API solo se lee en el servidor desde `GROQ_API_KEY`; no se envía al navegador ni se guarda en `localStorage`.
 
-## 4. Stack tecnológico
+## Requisitos
 
-| Tecnología | Finalidad |
-|---|---|
-| Next.js | Framework de desarrollo web |
-| React | Interfaz y gestión del estado |
-| TypeScript | Tipado estático |
-| Tailwind CSS | Diseño y estilos |
-| v0.dev | Generación de la interfaz inicial |
-| Groq API | Inferencia del modelo de lenguaje |
-| Fetch API | Comunicación HTTP |
-| localStorage | Persistencia de la sesión |
-| Git y GitHub | Control de versiones |
-| VS Code y GitHub Copilot | Entorno de desarrollo asistido por IA |
+- Node.js 18.17 o superior (recomendado 20.x o 22.x).
+- pnpm 12.x.
+- Cuenta de Groq Cloud y una API Key.
 
-## 5. Arquitectura propuesta
+## Instalación y configuración
 
-La aplicación utilizará una arquitectura sencilla basada en tres capas:
+Ejecuta los comandos desde `groq-ai-chat-dashboard/`:
 
-- **Frontend:** interfaz de chat, gestión del estado, métricas y persistencia.
-- **Backend:** Route Handler de Next.js encargado de gestionar las peticiones a Groq y proteger las credenciales.
-- **Servicio externo:** API de Groq, responsable de generar las respuestas del modelo.
+```powershell
+pnpm install
+Copy-Item .env.example .env.local
+```
 
-Flujo de comunicación:
+Configura localmente `.env.local` con tus valores. No compartas ni versionees ese archivo. Variables esperadas:
 
-Usuario → Frontend React → API interna Next.js → API Groq → Respuesta y métricas → Frontend
+```env
+GROQ_API_KEY=tu_clave_de_groq
+GROQ_MODEL=qwen/qwen3.8-27b
+GROQ_TEMPERATURE=0.7
+GROQ_MAX_TOKENS=2048
+```
 
-La comunicación con Groq se realizará mediante `fetch`, sin utilizar SDK de terceros.
+El archivo `.env.local` está excluido por `.gitignore`. No reemplaces una configuración local existente al seguir estos pasos.
 
-## 6. Seguridad
+## Comandos
 
-La clave de acceso a Groq se almacenará en un archivo `.env.local` mediante la variable de entorno `GROQ_API_KEY`.
+Ejecutar desde `groq-ai-chat-dashboard/`:
 
-La clave será accesible únicamente desde el servidor y no se expondrá al navegador.
+```bash
+pnpm dev
+pnpm exec tsc --noEmit
+pnpm build
+pnpm start
+```
 
-El archivo que contiene las credenciales quedará excluido del control de versiones mediante `.gitignore`.
+## Validación y alcance probado
 
-## 7. Metodología de desarrollo
+Las comprobaciones automatizadas ejecutadas finalizaron correctamente: `pnpm exec tsc --noEmit` sin errores y `pnpm build` exitosa. La integración real probada de forma acotada incluyó consulta del catálogo, chat con Qwen, historial de varios turnos, cambio a GPT-OSS 20B y rechazos de entrada (modelo fuera de allowlist y `maxTokens: 0`). Las respuestas probadas incluyeron usage real.
 
-El proyecto seguirá un enfoque simplificado de Spec-Driven Development (SDD), basado en:
+Estas llamadas no constituyen una prueba end-to-end visual del navegador ni validan todos los casos de aceptación.
 
-1. Definición del contexto y los requisitos.
-2. Generación de la interfaz inicial con v0.dev.
-3. Definición de las especificaciones técnicas.
-4. Implementación incremental de funcionalidades.
-5. Validación y pruebas.
-6. Documentación y entrega.
+## Limitaciones y pendientes
 
-## 8. Estado del proyecto
+- Pendiente verificación visual manual de diseño responsive, estado durante peticiones, persistencia tras recargar y borrado de conversación.
+- No se simuló una respuesta válida sin usage para comprobar el estado N/D de extremo a extremo.
+- No se ejecutaron casos de API Key inválida, HTTP 429 ni fallo/timeout de red.
+- Las cuotas de organización reflejan la última respuesta observada; no se presentan como valores continuamente actualizados ni se reconstruyen a partir del consumo de la sesión.
+- Las capacidades de contexto/salida de Allam son N/D.
+- No hay autenticación de usuarios ni soporte multisesión. Antes de desplegar públicamente se requieren controles de seguridad adicionales.
 
-- [x] Configuración del entorno de desarrollo local.
-- [x] Creación del repositorio GitHub.
-- [ ] Generación de la interfaz inicial.
-- [ ] Configuración de Next.js.
-- [ ] Integración con Groq.
-- [ ] Implementación del chat.
-- [ ] Monitorización de tokens y métricas.
-- [ ] Persistencia de la sesión.
-- [ ] Pruebas funcionales.
-- [ ] Entrega final.
-
-## 9. Referencias
+## Fuentes
 
 - [Groq API Documentation](https://console.groq.com/docs)
 - [Next.js Documentation](https://nextjs.org/docs)
 - [React Documentation](https://react.dev/)
 - [Tailwind CSS Documentation](https://tailwindcss.com/docs)
-- [v0](https://v0.dev/)
 - [4Geeks Academy](https://4geeksacademy.com/)
+
+Proyecto académico — 4Geeks Academy. No se declara una licencia específica.

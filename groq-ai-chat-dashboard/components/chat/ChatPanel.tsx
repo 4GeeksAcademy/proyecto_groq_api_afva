@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import type { ChatError, ChatErrorType, ChatMessage } from '@/types/chat'
-import { errorOptions, examplePrompts } from '@/data/mockData'
+import type { ChatError, ChatMessage } from '@/types/chat'
+import { examplePrompts } from '@/data/prompts'
 import { Button } from '@/components/ui/button'
 import { ChatInput } from './ChatInput'
 import { ClearChatDialog } from './ClearChatDialog'
@@ -17,7 +17,6 @@ interface ChatPanelProps {
   onSend: (text: string) => void
   onClear: () => void
   onDismissError: () => void
-  onSimulateError: (type: ChatErrorType) => void
 }
 
 export function ChatPanel({
@@ -27,7 +26,6 @@ export function ChatPanel({
   onSend,
   onClear,
   onDismissError,
-  onSimulateError,
 }: ChatPanelProps) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const isEmpty = messages.length === 0
@@ -42,25 +40,6 @@ export function ChatPanel({
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <label htmlFor="simulate-error" className="sr-only">
-            Simular un error
-          </label>
-          <select
-            id="simulate-error"
-            value=""
-            disabled={isLoading}
-            onChange={(e) => {
-              if (e.target.value) onSimulateError(e.target.value as ChatErrorType)
-            }}
-            className="h-7 rounded-md border border-input bg-card px-2 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-          >
-            <option value="">Simular error…</option>
-            {errorOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
           <Button
             variant="ghost"
             size="sm"

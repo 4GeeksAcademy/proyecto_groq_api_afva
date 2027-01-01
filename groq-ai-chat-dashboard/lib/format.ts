@@ -63,19 +63,50 @@ export const usageLevelLabel: Record<UsageLevel, string> = {
   critical: 'Crítico',
 }
 
-/** Rough demo-only estimate (~4 characters per token). Not real token accounting. */
+/** Rough estimate (~4 characters per token). Not real token accounting. */
 export function estimateTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4))
 }
 
 const SYSTEM_PROMPT_TOKENS = 180
 
-export function estimateContextUsage(messages: ChatMessage[], contextWindow: number): ContextUsage {
-  const usedTokens =
-    messages.length === 0
-      ? 0
-      : SYSTEM_PROMPT_TOKENS + messages.reduce((sum, m) => sum + estimateTokens(m.content), 0)
+/**
+ * Estimates the context usage for the current conversation.
+ *
+ * The estimation considers:
+ * - System prompt overhead
+ * - Full message history (all messages)
+ * - A reserve of output tokens matching the application's configured request cap
+ *
+ * This is an ESTIMATE, not actual token counts from the API.
+ * Real token usage is returned by Groq in the response's `usage` field.
+ *
+ * The context window represents the capacity for a SINGLE request,
+ * NOT cumulative session consumption.
+ */
+export function estimateContextUsage(
+  messages: ChatMessage[],
+  contextWindow: number | null,
+  outputReserve: number = 2048
+): ContextUsage {
+  if (contextWindow === null) {
+    return { usedTokens: null, maxTokens: null, remainingTokens: null, percentage: null }
+  }
+
+  if (messages.length === 0) {
+    return {
+      usedTokens: 0,
+      maxTokens: contextWindow,
+      remainingTokens: contextWindow,
+      percentage: 0,
+    }
+  }
+
+  // Estimate tokens for the full history
+  const historyTokens = messages.reduce((sum, m) => sum + estimateTokens(m.content), 0)
+  const usedTokens = SYSTEM_PROMPT_TOKENS + historyTokens + outputReserve
   const remainingTokens = Math.max(0, contextWindow - usedTokens)
+
   return {
     usedTokens,
     maxTokens: contextWindow,
